@@ -6,92 +6,52 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101820">
 <title>رادار الطقس TITAN</title>
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 :root{
  --bg:#0b1119;--panel:#151f2b;--panel2:#202e3c;
  --line:#344657;--text:#edf3f8;--muted:#9cabb9;
- --cyan:#16a6a6;--gold:#b58b52;--blue:#315d79;
+ --cyan:#16a6a6;--gold:#b58b52;
 }
 *{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font-family:Arial,sans-serif
-}
-header{
- padding:17px;background:#101820;border-bottom:1px solid var(--line);
- display:flex;justify-content:space-between;align-items:center
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:16px;background:#101820;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:21px;font-weight:bold}
 .logo span{color:var(--cyan)}
 .clock{text-align:left;color:var(--gold);font-size:13px}
-nav{
- display:flex;overflow-x:auto;gap:7px;padding:10px;
- background:#111a24;position:sticky;top:0;z-index:1000
-}
-button,.btn{
- border:1px solid var(--line);background:var(--panel2);
- color:var(--text);border-radius:10px;padding:11px 14px;
- cursor:pointer;font-size:14px;white-space:nowrap
-}
+nav{display:flex;overflow-x:auto;gap:7px;padding:10px;background:#111a24;position:sticky;top:0;z-index:1000}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:11px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
 button.active,.primary{background:var(--cyan);color:#071719}
 main{max-width:1100px;margin:auto;padding:12px}
 section{display:none}
 section.active{display:block}
-.card{
- background:var(--panel);border:1px solid var(--line);
- border-radius:15px;padding:14px;margin-bottom:13px
-}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:13px}
 h2{font-size:17px;margin:0 0 12px}
-h3{font-size:15px}
 .muted{font-size:12px;color:var(--muted);line-height:1.8}
-select{
- width:100%;padding:12px;background:#101820;color:white;
- border:1px solid var(--line);border-radius:9px
-}
+select{width:100%;padding:12px;background:#101820;color:white;border:1px solid var(--line);border-radius:9px}
 .row{display:flex;gap:9px;align-items:center}
 .row>*{flex:1;min-width:0}
-.btn{display:inline-block;text-decoration:none;text-align:center}
 .full{width:100%;margin-top:9px}
-.frame{
- width:100%;height:520px;border:0;border-radius:10px;
- background:#101820
-}
-#map{height:480px;border-radius:12px;z-index:1}
+#map,#radarMap{width:100%;height:460px;border-radius:12px;background:#101820;overflow:hidden}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.tile{
- display:block;text-decoration:none;color:white;
- background:var(--panel2);padding:15px;border-radius:11px;
- border:1px solid var(--line)
-}
+.tile{display:block;text-decoration:none;color:white;background:var(--panel2);padding:15px;border-radius:11px;border:1px solid var(--line)}
 .tile b{display:block;margin-bottom:7px}
 .tile span{font-size:12px;color:var(--muted)}
-.stat{
- background:var(--panel2);padding:14px;border-radius:11px
-}
+.stat{background:var(--panel2);padding:14px;border-radius:11px}
 .stat strong{display:block;font-size:23px;margin-top:8px}
 .list{display:grid;gap:8px}
-.item{
- background:var(--panel2);padding:12px;border-radius:9px;
- display:flex;justify-content:space-between;gap:8px;font-size:13px
-}
-.note{
- padding:11px;background:#202e3c;border-right:3px solid var(--gold);
- border-radius:8px;color:var(--muted);font-size:12px;line-height:1.8;
- margin-top:10px
-}
+.item{background:var(--panel2);padding:12px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+.radar-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.radar-controls button{width:100%}
+.radar-time{color:var(--gold);text-align:center;padding:10px;font-size:13px}
+.note{padding:11px;background:#202e3c;border-right:3px solid var(--gold);border-radius:8px;color:var(--muted);font-size:12px;line-height:1.8;margin-top:10px}
 footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
-@media(max-width:420px){
- .frame{height:430px}
- #map{height:400px}
-}
+@media(max-width:420px){#map,#radarMap{height:400px}.radar-controls button{padding:10px 5px;font-size:12px}}
 </style>
 </head>
 
 <body>
-
 <header>
  <div class="logo">رادار <span>TITAN</span></div>
  <div class="clock">
@@ -146,42 +106,38 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
  <div class="card">
   <h2>خدمات الطقس</h2>
   <div class="grid">
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainRadar/">
-    <b>رادار المطر</b><span>رادار المملكة</span>
-   </a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/cloudswithradar/">
-    <b>السحب والرادار</b><span>متابعة السحب والأمطار</span>
-   </a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/">
-    <b>توقعات الأمطار</b><span>خرائط النماذج</span>
-   </a>
-   <a class="tile" href="https://new.ncm.gov.sa/ar/e-services/anwaa-application">
-    <b>المركز الوطني</b><span>خدمات الأرصاد الرسمية</span>
-   </a>
+   <div class="tile"><b>رادار المطر</b><span>داخل التطبيق</span></div>
+   <div class="tile"><b>خريطة السعودية</b><span>خريطة تفاعلية</span></div>
+   <div class="tile"><b>توقعات الأمطار</b><span>توقعات الأيام والساعات</span></div>
+   <div class="tile"><b>النماذج العالمية</b><span>نماذج الطقس</span></div>
   </div>
  </div>
 </section>
 
 <section id="radar">
  <div class="card">
-  <h2>رادار المطر – المملكة</h2>
-  <p class="muted">رادار واحد من طقس ينبع.</p>
-  <iframe class="frame"
-   src="https://www.yanbuweather.com/pages/RainRadar/"
-   title="رادار المطر"
-   loading="lazy"
-   allowfullscreen></iframe>
-  <a class="btn primary full"
-   href="https://www.yanbuweather.com/pages/RainRadar/"
-   target="_blank">فتح الرادار مباشرة</a>
-  <p class="muted">إذا لم يظهر داخل التطبيق، افتحه من الرابط أعلاه.</p>
+  <h2>رادار الطقس المباشر</h2>
+  <div id="radarMap"></div>
+
+  <div class="radar-controls">
+   <button onclick="previousRadar()">السابق</button>
+   <button class="primary" id="playRadar" onclick="toggleRadar()">تشغيل</button>
+   <button onclick="nextRadar()">التالي</button>
+   <button onclick="zoomRadar(1)">تكبير +</button>
+   <button onclick="zoomRadar(-1)">تصغير −</button>
+   <button onclick="resetRadar()">إعادة الخريطة</button>
+  </div>
+
+  <div class="radar-time" id="radarTime">جاري تحميل صور الرادار...</div>
+  <button class="full" onclick="loadRadarFrames()">تحديث صور الرادار</button>
+  <p class="muted">مصدر صور الرادار: RainViewer. يمكنك تحريك الخريطة بالسحب وتكبيرها باللمس.</p>
  </div>
 </section>
 
 <section id="mapPage">
  <div class="card">
-  <h2>خريطة السعودية المستقلة</h2>
-  <p class="muted">خريطة تفاعلية من تصميم التطبيق، مع مواقع المدن.</p>
+  <h2>خريطة السعودية</h2>
+  <p class="muted">خريطة تفاعلية مع مواقع المدن.</p>
   <div id="map"></div>
   <button class="primary full" onclick="locateCity()">العودة إلى وادي الدواسر</button>
  </div>
@@ -190,13 +146,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <section id="forecast">
  <div class="card">
   <h2>توقعات الطقس</h2>
-  <a class="btn primary full"
-   href="https://www.yanbuweather.com/pages/RainForecast/"
-   target="_blank">خرائط توقعات الأمطار والنماذج</a>
-  <a class="btn full"
-   href="https://new.ncm.gov.sa/ar/e-services/anwaa-application"
-   target="_blank">توقعات المركز الوطني للأرصاد</a>
-  <p class="muted">البيانات التالية توقعات آلية عامة وليست نشرة رسمية من المركز.</p>
+  <p class="muted">توقعات آلية عامة وليست نشرة رسمية من المركز الوطني للأرصاد.</p>
  </div>
  <div class="card">
   <h2>توقعات الأيام العشرة</h2>
@@ -211,16 +161,16 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <section id="models">
  <div class="card">
   <h2>النماذج العالمية</h2>
-  <p class="muted">اختر النموذج من خرائط طقس ينبع؛ بعض الخرائط قد تتطلب اشتراكاً.</p>
+  <p class="muted">أسماء النماذج للتعريف بها؛ لا يعني ظهور الاسم أن بيانات النموذج مستقلة معروضة حالياً.</p>
   <div class="list">
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الأوروبي ECMWF</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الأمريكي GFS</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الكندي GEM</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">البريطاني UKMO</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الألماني ICON</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الياباني JMA</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الفرنسي ARPEGE</a>
-   <a class="tile" href="https://www.yanbuweather.com/pages/RainForecast/" target="_blank">الصيني CMA</a>
+   <div class="tile">الأوروبي ECMWF</div>
+   <div class="tile">الأمريكي GFS</div>
+   <div class="tile">الكندي GEM</div>
+   <div class="tile">البريطاني UKMO</div>
+   <div class="tile">الألماني ICON</div>
+   <div class="tile">الياباني JMA</div>
+   <div class="tile">الفرنسي ARPEGE</div>
+   <div class="tile">الصيني CMA</div>
   </div>
  </div>
 </section>
@@ -230,39 +180,42 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
   <h2>الأوقات والتحديثات</h2>
   <div class="stat">الوقت الحالي في السعودية<strong id="saudiClock">--:--</strong></div>
   <div class="stat" style="margin-top:9px">تاريخ اليوم<strong id="saudiDate">--</strong></div>
-  <div class="stat" style="margin-top:9px">آخر فحص لبيانات الطقس<strong id="weatherCheck">لم يتم الفحص</strong></div>
-  <div class="stat" style="margin-top:9px">تحديث الرادار<strong>حسب تحديث مصدر الرادار</strong></div>
-  <div class="note">
-   لا نعرض وقتاً تقديرياً على أنه وقت التقاط الرادار. وقت تحديث الرادار الفعلي يظهر من المصدر إذا كان متاحاً.
-  </div>
+  <div class="stat" style="margin-top:9px">آخر فحص للطقس<strong id="weatherCheck">لم يتم الفحص</strong></div>
+  <div class="stat" style="margin-top:9px">آخر إطار رادار معروض<strong id="radarUpdate">--</strong></div>
+  <div class="note">وقت إطار الرادار هو الوقت المسجل للصورة في المصدر، وليس وقتاً تقديرياً لالتقاط الرادار.</div>
  </div>
 </section>
 
 </main>
-
 <footer>رادار الطقس TITAN</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
+/* التنقل بين الصفحات */
 function tab(id,button){
  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
  document.getElementById(id).classList.add("active");
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
  button.classList.add("active");
- if(id==="mapPage" && !window.mapReady) initMap();
+
+ if(id==="mapPage")initMap();
+ if(id==="radar")initRadar();
 }
 
+/* الساعة السعودية */
 function tick(){
  const now=new Date();
  const time=new Intl.DateTimeFormat("en-GB",{
   timeZone:"Asia/Riyadh",hour:"2-digit",minute:"2-digit",
   second:"2-digit",hourCycle:"h23"
  }).format(now);
+
  const date=new Intl.DateTimeFormat("ar-SA",{
   timeZone:"Asia/Riyadh",weekday:"long",
   year:"numeric",month:"long",day:"numeric"
  }).format(now);
+
  document.getElementById("clock").textContent=time;
  document.getElementById("date").textContent=date;
  document.getElementById("saudiClock").textContent=time;
@@ -271,10 +224,12 @@ function tick(){
 tick();
 setInterval(tick,1000);
 
+/* بيانات الطقس والتوقعات */
 async function loadWeather(){
  const [lat,lon]=document.getElementById("city").value.split(",");
  const status=document.getElementById("weatherStatus");
  status.textContent="جاري تحديث الطقس...";
+
  try{
   const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+
    "&longitude="+lon+
@@ -282,9 +237,11 @@ async function loadWeather(){
    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"+
    "&hourly=temperature_2m,precipitation_probability,cloud_cover"+
    "&forecast_days=10&timezone=Asia%2FRiyadh";
+
   const r=await fetch(url);
-  if(!r.ok) throw Error("API");
+  if(!r.ok)throw Error("Weather API");
   const d=await r.json();
+
   document.getElementById("temp").textContent=Math.round(d.current.temperature_2m)+"°";
   document.getElementById("feel").textContent=Math.round(d.current.apparent_temperature)+"°";
   document.getElementById("wind").textContent=d.current.wind_speed_10m+" كم/س";
@@ -295,7 +252,8 @@ async function loadWeather(){
     <b>${x}</b>
     <span>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°</span>
     <span>مطر ${d.daily.precipitation_probability_max[i]??"--"}%</span>
-   </div>`).join("");
+   </div>
+  `).join("");
 
   document.getElementById("hours").innerHTML=d.hourly.time.slice(0,24).map((x,i)=>`
    <div class="item">
@@ -303,12 +261,14 @@ async function loadWeather(){
     <span>${Math.round(d.hourly.temperature_2m[i])}°</span>
     <span>مطر ${d.hourly.precipitation_probability[i]??"--"}%</span>
     <span>سحب ${d.hourly.cloud_cover[i]??"--"}%</span>
-   </div>`).join("");
+   </div>
+  `).join("");
 
-  const check=new Intl.DateTimeFormat("ar-SA",{
-   timeZone:"Asia/Riyadh",hour:"2-digit",minute:"2-digit"
-  }).format(new Date());
-  document.getElementById("weatherCheck").textContent=check;
+  document.getElementById("weatherCheck").textContent=
+   new Intl.DateTimeFormat("ar-SA",{
+    timeZone:"Asia/Riyadh",hour:"2-digit",minute:"2-digit"
+   }).format(new Date());
+
   status.textContent="تم تحميل بيانات الطقس.";
  }catch(e){
   status.textContent="تعذر تحميل الطقس. تحقق من الإنترنت.";
@@ -316,13 +276,23 @@ async function loadWeather(){
 }
 loadWeather();
 
-let mapReady=false,map;
+/* خريطة المدن */
+let mapReady=false;
+let map=null;
+
 function initMap(){
- if(mapReady) return;
+ if(mapReady){
+  setTimeout(()=>map.invalidateSize(),200);
+  return;
+ }
+
  map=L.map("map").setView([23.8,45.2],5);
+
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-  maxZoom:18,attribution:"© OpenStreetMap"
+  maxZoom:18,
+  attribution:"© OpenStreetMap"
  }).addTo(map);
+
  const cities=[
   ["الرياض",24.7136,46.6753],
   ["جدة",21.4858,39.1925],
@@ -336,17 +306,159 @@ function initMap(){
   ["تبوك",28.3838,36.555],
   ["بريدة",26.326,43.975],
   ["جازان",16.8892,42.5511],
-  ["نجران",17.4933,44.1277]
+  ["نجران",17.4933,44.1277],
+  ["الخفجي",29.3117,47.4818]
  ];
+
  cities.forEach(c=>{
   L.marker([c[1],c[2]]).addTo(map).bindPopup(c[0]);
  });
+
  mapReady=true;
  setTimeout(()=>map.invalidateSize(),250);
 }
+
 function locateCity(){
  if(!mapReady)initMap();
  map.setView([20.46,44.787],7);
+}
+
+/* رادار المطر */
+let radarMap=null;
+let radarFrames=[];
+let radarLayer=null;
+let radarIndex=0;
+let radarPlaying=false;
+let radarTimer=null;
+let radarLoading=false;
+
+function initRadar(){
+ if(radarMap){
+  setTimeout(()=>radarMap.invalidateSize(),250);
+  return;
+ }
+
+ radarMap=L.map("radarMap",{
+  zoomControl:true,
+  minZoom:3,
+  maxZoom:18
+ }).setView([23.8,45.2],5);
+
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  maxZoom:18,
+  attribution:"© OpenStreetMap"
+ }).addTo(radarMap);
+
+ loadRadarFrames();
+ setTimeout(()=>radarMap.invalidateSize(),300);
+}
+
+async function loadRadarFrames(){
+ if(radarLoading)return;
+ radarLoading=true;
+
+ const status=document.getElementById("radarTime");
+ status.textContent="جاري تحميل صور الرادار...";
+
+ try{
+  const response=await fetch(
+   "https://api.rainviewer.com/public/weather-maps.json"
+  );
+  if(!response.ok)throw Error("Radar API");
+
+  const data=await response.json();
+  const past=data.radar?.past||[];
+  const future=data.radar?.nowcast||[];
+
+  radarFrames=[...past,...future].sort((a,b)=>a.time-b.time);
+
+  if(!radarFrames.length)throw Error("No radar frames");
+
+  radarIndex=Math.max(0,past.length-1);
+  showRadarFrame();
+
+ }catch(error){
+  status.textContent="تعذر تحميل صور الرادار. تحقق من الإنترنت وحاول مجدداً.";
+ }finally{
+  radarLoading=false;
+ }
+}
+
+function showRadarFrame(){
+ if(!radarMap||!radarFrames.length)return;
+
+ const frame=radarFrames[radarIndex];
+ if(!frame)return;
+
+ if(radarLayer)radarMap.removeLayer(radarLayer);
+
+ const url="https://tilecache.rainviewer.com"+
+  frame.path+"/256/{z}/{x}/{y}/2/1_1.png";
+
+ radarLayer=L.tileLayer(url,{
+  tileSize:256,
+  opacity:0.75,
+  maxZoom:18,
+  maxNativeZoom:7,
+  attribution:"Weather data © RainViewer"
+ }).addTo(radarMap);
+
+ const date=new Date(frame.time*1000);
+ const timeText=new Intl.DateTimeFormat("ar-SA",{
+  timeZone:"Asia/Riyadh",
+  hour:"2-digit",
+  minute:"2-digit",
+  day:"numeric",
+  month:"short"
+ }).format(date);
+
+ document.getElementById("radarTime").textContent=
+  "إطار الرادار: "+timeText+
+  " — "+(radarIndex+1)+" من "+radarFrames.length;
+
+ document.getElementById("radarUpdate").textContent=timeText;
+}
+
+function nextRadar(){
+ if(!radarFrames.length)return;
+ radarIndex=(radarIndex+1)%radarFrames.length;
+ showRadarFrame();
+}
+
+function previousRadar(){
+ if(!radarFrames.length)return;
+ radarIndex=(radarIndex-1+radarFrames.length)%radarFrames.length;
+ showRadarFrame();
+}
+
+function toggleRadar(){
+ const button=document.getElementById("playRadar");
+
+ if(radarPlaying){
+  clearInterval(radarTimer);
+  radarTimer=null;
+  radarPlaying=false;
+  button.textContent="تشغيل";
+ }else{
+  if(!radarFrames.length){
+   loadRadarFrames();
+   return;
+  }
+  radarPlaying=true;
+  button.textContent="إيقاف";
+  radarTimer=setInterval(nextRadar,800);
+ }
+}
+
+function zoomRadar(amount){
+ if(!radarMap)return;
+ if(amount>0)radarMap.zoomIn();
+ else radarMap.zoomOut();
+}
+
+function resetRadar(){
+ if(!radarMap)return;
+ radarMap.setView([23.8,45.2],5);
 }
 </script>
 </body>
