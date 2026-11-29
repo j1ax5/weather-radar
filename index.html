@@ -1,20 +1,473 @@
-function updateRadarTime(){
-  const now = new Date();
 
-  const parts = new Intl.DateTimeFormat('en-GB',{
-    timeZone:'Asia/Riyadh',
-    hour:'2-digit',
-    minute:'2-digit',
-    hourCycle:'h23'
-  }).formatToParts(now);
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b0f">
+<title>رادار السعودية TITAN</title>
 
-  let hour = Number(parts.find(p=>p.type==='hour').value);
-  const minute = Number(parts.find(p=>p.type==='minute').value);
-
-  const lastUpdate = minute < 0 ? hour : hour;
-
-  document.getElementById('radarUpdate').textContent =
-    'آخر تحديث: ' + String(lastUpdate).padStart(2,'0') + ':00';
+<style>
+:root{
+--bg:#090b0f;
+--panel:#171b22;
+--panel2:#202630;
+--line:#343c48;
+--text:#f1f3f6;
+--muted:#a2aab5;
+--silver:#c5cbd3;
+--blue:#526b83;
 }
-updateRadarTime();
-setInterval(updateRadarTime,60000);
+*{box-sizing:border-box}
+body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font-family:Arial,sans-serif;
+}
+header{
+padding:17px 15px;
+background:#11151b;
+border-bottom:1px solid var(--line);
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+.logo{
+font-size:21px;
+font-weight:bold;
+color:#e0e4e9;
+}
+.logo span{color:#8996a5}
+.clock{
+font-size:13px;
+color:var(--silver);
+text-align:left;
+}
+nav{
+display:flex;
+gap:8px;
+padding:12px;
+overflow:auto;
+background:#10141a;
+position:sticky;
+top:0;
+z-index:5;
+}
+nav button,.btn{
+border:1px solid var(--line);
+background:var(--panel2);
+color:var(--text);
+padding:11px 15px;
+border-radius:10px;
+white-space:nowrap;
+cursor:pointer;
+}
+nav button.active{
+background:var(--blue);
+border-color:#8295a8;
+}
+main{
+padding:12px;
+max-width:1100px;
+margin:auto;
+}
+.card{
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:15px;
+padding:14px;
+margin-bottom:13px;
+}
+h2{
+font-size:17px;
+margin:0 0 12px;
+}
+.muted{
+color:var(--muted);
+font-size:12px;
+}
+.row{
+display:flex;
+gap:9px;
+align-items:center;
+}
+.row>*{
+flex:1;
+min-width:0;
+}
+select{
+background:#10141a;
+color:white;
+border:1px solid var(--line);
+border-radius:9px;
+padding:11px;
+width:100%;
+font-size:14px;
+}
+.weather{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+.stat{
+background:#202630;
+border-radius:12px;
+padding:12px;
+}
+.stat strong{
+font-size:23px;
+display:block;
+margin-top:7px;
+}
+#radarFrame{
+width:100%;
+height:68vh;
+min-height:440px;
+border:0;
+border-radius:11px;
+background:#0d1117;
+}
+.radar-wrap{
+overflow:hidden;
+border-radius:11px;
+background:#0d1117;
+}
+.radar-actions{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin-top:12px;
+}
+.radar-actions a{
+text-decoration:none;
+text-align:center;
+flex:1;
+min-width:130px;
+}
+.btn.primary{
+background:#526b83;
+border-color:#8295a8;
+}
+#forecast,#hours{
+display:grid;
+gap:8px;
+}
+.day{
+background:#202630;
+padding:12px;
+border-radius:10px;
+display:flex;
+justify-content:space-between;
+gap:8px;
+flex-wrap:wrap;
+}
+footer{
+text-align:center;
+padding:20px;
+color:var(--muted);
+font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">رادار <span>السعودية</span></div>
+ <div class="clock">
+  <div id="time">--:--:--</div>
+  <div id="date">--</div>
+ </div>
+</header>
+
+<nav>
+ <button class="active" onclick="showTab('home',this)">الرئيسية</button>
+ <button onclick="showTab('radar',this)">الرادار</button>
+ <button onclick="showTab('weather',this)">الطقس</button>
+ <button onclick="showTab('models',this)">النماذج</button>
+</nav>
+
+<main>
+
+<section id="home">
+
+ <div class="card">
+  <h2>حالة الطقس</h2>
+  <div class="row">
+   <select id="city" onchange="loadWeather()">
+    <option value="24.7136,46.6753">الرياض</option>
+    <option value="21.4858,39.1925">جدة</option>
+    <option value="24.0889,38.0637">ينبع</option>
+    <option value="20.4600,44.7870">وادي الدواسر</option>
+    <option value="21.3891,39.8579">مكة المكرمة</option>
+    <option value="24.5247,39.5692">المدينة المنورة</option>
+    <option value="26.4207,50.0888">الدمام</option>
+    <option value="18.2164,42.5053">أبها</option>
+    <option value="27.5114,41.7208">حائل</option>
+    <option value="28.3838,36.5550">تبوك</option>
+    <option value="26.3260,43.9750">بريدة</option>
+    <option value="16.8892,42.5511">جازان</option>
+    <option value="17.4933,44.1277">نجران</option>
+    <option value="29.3117,47.4818">الخفجي</option>
+   </select>
+   <button class="btn primary" onclick="loadWeather()">تحديث</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>الطقس الآن</h2>
+  <div class="weather">
+   <div class="stat">
+    <span class="muted">درجة الحرارة</span>
+    <strong id="temp">--°</strong>
+   </div>
+   <div class="stat">
+    <span class="muted">الإحساس بالحرارة</span>
+    <strong id="feel">--°</strong>
+   </div>
+   <div class="stat">
+    <span class="muted">سرعة الرياح</span>
+    <strong id="wind">--</strong>
+   </div>
+   <div class="stat">
+    <span class="muted">الرطوبة</span>
+    <strong id="humidity">--%</strong>
+   </div>
+  </div>
+  <p class="muted" id="status">جاري تحميل بيانات الطقس...</p>
+ </div>
+
+ <div class="card">
+  <h2>الرادار السعودي</h2>
+  <p class="muted">تابع حركة السحب والأمطار</p>
+  <button class="btn primary"
+   onclick="showTab('radar',document.querySelectorAll('nav button')[1])">
+   فتح الرادار
+  </button>
+ </div>
+
+</section>
+
+<section id="radar" hidden>
+ <div class="card">
+  <h2>رادار الطقس</h2>
+
+  <div class="stat" style="margin-bottom:12px">
+   <span class="muted">الوقت الآن بتوقيت السعودية</span>
+   <strong id="radarCurrentTime">--:--</strong>
+   <span class="muted" id="radarUpdate">آخر تحديث: --:00</span>
+  </div>
+
+  <div class="radar-wrap">
+   <iframe
+    id="radarFrame"
+    src="https://www.radar-flask.xyz/mixed"
+    title="رادار الطقس"
+    allowfullscreen
+    loading="eager">
+   </iframe>
+  </div>
+
+  <div class="radar-actions">
+   <a class="btn primary"
+    href="https://www.radar-flask.xyz/mixed"
+    target="_blank"
+    rel="noopener">
+    فتح الرادار مباشرة
+   </a>
+
+   <button class="btn" onclick="reloadRadar()">
+    إعادة تحميل الرادار
+   </button>
+  </div>
+ </div>
+</section>
+
+<section id="weather" hidden>
+ <div class="card">
+  <h2>توقعات الطقس اليومية</h2>
+  <div id="forecast">جاري تحميل التوقعات...</div>
+ </div>
+
+ <div class="card">
+  <h2>توقعات الساعات القادمة</h2>
+  <div id="hours">جاري التحميل...</div>
+ </div>
+</section>
+
+<section id="models" hidden>
+ <div class="card">
+  <h2>النماذج الجوية</h2>
+  <p class="muted">اختر النموذج الجوي</p>
+
+  <select id="model">
+   <option value="best_match">النموذج التلقائي</option>
+   <option value="ecmwf_ifs025">ECMWF</option>
+   <option value="gfs_seamless">GFS</option>
+   <option value="icon_seamless">ICON</option>
+  </select>
+
+  <button class="btn primary"
+   style="width:100%;margin-top:12px"
+   onclick="loadWeather()">
+   عرض بيانات النموذج
+  </button>
+
+  <p class="muted" id="modelStatus">
+   توفر النماذج يختلف حسب المنطقة.
+  </p>
+ </div>
+</section>
+
+</main>
+
+<footer>
+ رادار السعودية TITAN
+ <br>
+ تطبيق مستقل
+</footer>
+
+<script>
+
+function showTab(id,btn){
+ document.querySelectorAll('main section').forEach(s=>{
+  s.hidden=true;
+ });
+ document.getElementById(id).hidden=false;
+
+ document.querySelectorAll('nav button').forEach(b=>{
+  b.classList.remove('active');
+ });
+ btn.classList.add('active');
+}
+
+function getSaudiParts(){
+ const parts=new Intl.DateTimeFormat('en-GB',{
+  timeZone:'Asia/Riyadh',
+  hour:'2-digit',
+  minute:'2-digit',
+  second:'2-digit',
+  hourCycle:'h23'
+ }).formatToParts(new Date());
+
+ const result={};
+ parts.forEach(p=>result[p.type]=p.value);
+ return result;
+}
+
+function updateClock(){
+ document.getElementById('time').textContent=
+ new Intl.DateTimeFormat('en-GB',{
+  timeZone:'Asia/Riyadh',
+  hour:'2-digit',
+  minute:'2-digit',
+  second:'2-digit',
+  hourCycle:'h23'
+ }).format(new Date());
+
+ document.getElementById('date').textContent=
+ new Intl.DateTimeFormat('ar-SA',{
+  timeZone:'Asia/Riyadh',
+  weekday:'long',
+  year:'numeric',
+  month:'long',
+  day:'numeric'
+ }).format(new Date());
+
+ const parts=getSaudiParts();
+ const hour=parts.hour;
+ const minute=parts.minute;
+
+ document.getElementById('radarCurrentTime').textContent=
+ hour+':'+minute;
+
+ document.getElementById('radarUpdate').textContent=
+ 'آخر تحديث: '+hour+':00';
+}
+
+updateClock();
+setInterval(updateClock,1000);
+
+function reloadRadar(){
+ document.getElementById('radarFrame').src=
+ 'https://www.radar-flask.xyz/mixed';
+}
+
+async function loadWeather(){
+
+ const coords=document.getElementById('city').value.split(',');
+ const lat=coords[0];
+ const lon=coords[1];
+ const model=document.getElementById('model').value;
+
+ const status=document.getElementById('status');
+ status.textContent='جاري تحميل بيانات الطقس...';
+
+ let url=
+ 'https://api.open-meteo.com/v1/forecast?latitude='+
+ lat+'&longitude='+lon+
+ '&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m'+
+ '&hourly=temperature_2m,precipitation_probability'+
+ '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+ '&forecast_days=7&timezone=Asia%2FRiyadh';
+
+ if(model!=='best_match'){
+  url+='&models='+encodeURIComponent(model);
+ }
+
+ try{
+  const response=await fetch(url);
+  if(!response.ok) throw new Error('تعذر تحميل البيانات');
+
+  const data=await response.json();
+  const c=data.current;
+
+  document.getElementById('temp').textContent=
+  Math.round(c.temperature_2m)+'°';
+
+  document.getElementById('feel').textContent=
+  Math.round(c.apparent_temperature)+'°';
+
+  document.getElementById('wind').textContent=
+  c.wind_speed_10m+' كم/س';
+
+  document.getElementById('humidity').textContent=
+  c.relative_humidity_2m+'%';
+
+  document.getElementById('modelStatus').textContent=
+  'آخر بيانات: '+c.time;
+
+  document.getElementById('forecast').innerHTML=
+  data.daily.time.map((day,i)=>`
+   <div class="day">
+    <span>${day}</span>
+    <span>العظمى ${Math.round(data.daily.temperature_2m_max[i])}°</span>
+    <span>الصغرى ${Math.round(data.daily.temperature_2m_min[i])}°</span>
+    <span>احتمال المطر ${data.daily.precipitation_probability_max[i]??'--'}%</span>
+   </div>
+  `).join('');
+
+  document.getElementById('hours').innerHTML=
+  data.hourly.time.slice(0,12).map((hour,i)=>`
+   <div class="day">
+    <span>${hour.slice(11,16)}</span>
+    <span>${Math.round(data.hourly.temperature_2m[i])}°</span>
+    <span>المطر ${data.hourly.precipitation_probability[i]??'--'}%</span>
+   </div>
+  `).join('');
+
+  status.textContent='تم تحديث بيانات الطقس';
+
+ }catch(error){
+  status.textContent='تعذر تحميل البيانات. جرّب النموذج التلقائي.';
+  document.getElementById('modelStatus').textContent=
+  'تعذر تحميل النموذج المختار.';
+ }
+}
+
+loadWeather();
+
+</script>
+</body>
+</html>
