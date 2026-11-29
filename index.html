@@ -3,256 +3,341 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#102c25">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b35">
 <title>رادار السعودية</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#081713;--panel:#10251f;--line:#28483d;--text:#eff8f3;--muted:#a8beb3;--green:#32c48d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:18px;background:#102c25;border-bottom:1px solid var(--line)}
-h1{font-size:23px;margin:0 0 7px}
-header p{margin:0;color:var(--muted);font-size:13px}
-main{max-width:1000px;margin:auto;padding:12px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px}
-h2{font-size:17px;margin:0 0 12px}
-.controls{display:flex;gap:8px;flex-wrap:wrap}
-input,select,button{font:inherit;border-radius:9px;padding:11px;border:1px solid var(--line)}
-input,select{background:#081713;color:var(--text);min-width:0;flex:1}
-button{background:#174735;color:white;cursor:pointer}
-button.active{background:var(--green);color:#06251a}
-#map{height:390px;border-radius:12px;overflow:hidden;background:#dce8e1}
-.status{color:var(--muted);font-size:13px;margin-top:9px}
-.radar-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.radar-controls button{min-width:48px}
-input[type=range]{flex:1;min-width:130px}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.metric{background:#081713;padding:12px;border-radius:10px}
-.metric span{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
-.metric strong{font-size:20px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line)}
-th{color:var(--muted)}
-.table-wrap{overflow-x:auto}
-small,.muted{color:var(--muted)}
-footer{text-align:center;padding:18px;color:var(--muted);font-size:12px}
-a{color:#66dcae}
-@media(min-width:650px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+body{margin:0;background:#07172d;color:white;font-family:Arial,Tahoma,sans-serif}
+header{padding:22px 17px;background:linear-gradient(120deg,#07518b,#07172d)}
+.logo{font-size:25px;font-weight:bold}
+.sub{font-size:12px;color:#c4d9ed;margin-top:7px}
+main{max-width:850px;margin:auto;padding:13px}
+.panel{background:#102b49;border:1px solid #234765;border-radius:17px;padding:15px;margin-bottom:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:#a9bfd3;font-size:13px}
+.city{font-size:21px;font-weight:bold}
+.big{font-size:55px;font-weight:bold;margin:8px 0}
+input{width:100%;padding:13px;margin-top:12px;border-radius:11px;background:#071b35;color:white;border:1px solid #41617f;font-size:15px}
+button{border:1px solid #41617f;background:#153e62;color:white;padding:10px 13px;border-radius:10px;cursor:pointer;font-size:13px}
+button.active{background:#087ebc}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.stat{background:#0a203a;padding:13px;border-radius:12px}
+.stat b{display:block;font-size:20px;margin-top:8px}
+.tabs{display:flex;gap:7px;overflow-x:auto;margin:12px 0}
+.tabs button{white-space:nowrap}
+#map{height:350px;border-radius:13px;z-index:1}
+.forecast{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:13px 2px;border-bottom:1px solid #29445e;font-size:14px}
+.forecast:last-child{border:0}
+a{color:#6acbff}
+footer{text-align:center;padding:20px;color:#91a9c0;font-size:12px}
 </style>
 </head>
 <body>
+
 <header>
-<h1>🌧️ رادار السعودية</h1>
-<p>رادار الأمطار وتوقعات الطقس في مدن المملكة</p>
+ <div class="logo">🇸🇦 رادار السعودية</div>
+ <div class="sub">الطقس والرادار والتوقعات الجوية في المملكة</div>
 </header>
 
 <main>
-<section class="panel">
-<h2>🔎 البحث عن مدينة</h2>
-<div class="controls">
-<input id="city" placeholder="اكتب اسم المدينة مثل وادي الدواسر">
-<button onclick="searchCity()">بحث</button>
-<button onclick="myLocation()">موقعي</button>
-</div>
-<div class="status" id="placeStatus">الموقع الحالي: وادي الدواسر</div>
-</section>
 
-<section class="panel">
-<h2>🗺️ خريطة السعودية ورادار الأمطار</h2>
-<div id="map"></div>
-<div class="radar-controls">
-<button onclick="previousFrame()">❮</button>
-<button id="playBtn" onclick="togglePlay()">▶ تشغيل</button>
-<button onclick="nextFrame()">❯</button>
-<input id="frameSlider" type="range" min="0" max="0" value="0" oninput="selectFrame(this.value)">
+<div class="panel">
+ <div class="row">
+  <div>
+   <div class="muted">المدينة الحالية</div>
+   <div class="city" id="cityName">وادي الدواسر</div>
+  </div>
+  <button onclick="locateMe()">📍 موقعي</button>
+ </div>
+ <input id="search" list="cities" placeholder="ابحث عن مدينة..." onchange="searchCity()">
+ <datalist id="cities">
+  <option value="الرياض"><option value="جدة">
+  <option value="مكة المكرمة"><option value="المدينة المنورة">
+  <option value="ينبع"><option value="وادي الدواسر">
+  <option value="الدمام"><option value="الطائف">
+  <option value="أبها"><option value="تبوك">
+  <option value="حائل"><option value="جازان">
+  <option value="نجران"><option value="بريدة">
+  <option value="الأحساء"><option value="عرعر">
+  <option value="سكاكا"><option value="الباحة">
+  <option value="خميس مشيط"><option value="الجبيل">
+  <option value="الخبر"><option value="الخرج">
+  <option value="القريات"><option value="القنفذة">
+ </datalist>
 </div>
-<div class="status" id="radarStatus">جارٍ تحميل صور الرادار...</div>
-</section>
 
-<section class="panel">
-<h2>🌤️ الطقس الحالي</h2>
-<div class="cards">
-<div class="metric"><span>درجة الحرارة</span><strong id="temp">--</strong></div>
-<div class="metric"><span>حالة الطقس</span><strong id="condition">--</strong></div>
-<div class="metric"><span>سرعة الرياح</span><strong id="wind">--</strong></div>
-<div class="metric"><span>الرطوبة</span><strong id="humidity">--</strong></div>
+<div class="panel">
+ <div class="muted">حالة الطقس الآن</div>
+ <div class="row">
+  <div>
+   <div class="big" id="temp">--°</div>
+   <div id="condition">جارٍ تحميل الطقس...</div>
+   <div class="muted" id="feels">المحسوسة: --</div>
+  </div>
+  <div id="weatherIcon" style="font-size:60px">🌤️</div>
+ </div>
+ <div class="muted" id="updated">جاري تحديث البيانات</div>
 </div>
-<div class="status" id="weatherStatus">سيتم تحميل بيانات الطقس</div>
-</section>
 
-<section class="panel">
-<h2>📅 توقعات الطقس</h2>
-<div class="controls" style="margin-bottom:12px">
-<button id="days10" class="active" onclick="setDays(10)">10 أيام</button>
-<button id="days14" onclick="setDays(14)">14 يوماً</button>
-<button onclick="loadWeather()">تحديث الطقس</button>
+<div class="grid panel">
+ <div class="stat">💧 الرطوبة<b id="humidity">--%</b></div>
+ <div class="stat">💨 سرعة الرياح<b id="wind">-- كم/س</b></div>
+ <div class="stat">🌧️ احتمال المطر<b id="rain">--%</b></div>
+ <div class="stat">☁️ الغطاء السحابي<b id="cloud">--%</b></div>
+ <div class="stat">🌡️ الضغط الجوي<b id="pressure">--</b></div>
+ <div class="stat">☀️ الأشعة فوق البنفسجية<b id="uv">--</b></div>
 </div>
-<div class="table-wrap">
-<table>
-<thead><tr><th>التاريخ</th><th>الحالة</th><th>العظمى</th><th>الصغرى</th><th>احتمال المطر</th><th>الرياح</th></tr></thead>
-<tbody id="forecast"><tr><td colspan="6">جارٍ تحميل التوقعات...</td></tr></tbody>
-</table>
-</div>
-<p class="status">التوقعات تشمل احتمال الهطول وسرعة الرياح. وهي توقعات نموذجية وليست ضماناً لهطول المطر.</p>
-</section>
 
-<section class="panel">
-<h2>☁️ معلومات السحب والأمطار</h2>
-<p class="muted">يعرض التطبيق نسبة الغطاء السحابي واحتمال الأمطار من بيانات التوقعات عند توفرها. لا تتوفر في هذه النسخة طبقة خرائط سحب ورياح مستقبلية مستقلة.</p>
-<div class="cards">
-<div class="metric"><span>الغطاء السحابي الحالي</span><strong id="cloud">--</strong></div>
-<div class="metric"><span>المطر الحالي</span><strong id="rain">--</strong></div>
+<div class="panel">
+ <div class="row">
+  <b>🗺️ خريطة الطقس والرادار</b>
+  <span class="muted">السعودية</span>
+ </div>
+ <div class="tabs">
+  <button class="active" onclick="showRadar(this)">رادار الأمطار</button>
+  <button onclick="map.setView([24,45],5)">السعودية</button>
+  <button onclick="choose('ينبع',24.09,38.06)">ينبع</button>
+  <button onclick="choose('وادي الدواسر',20,45.2)">وادي الدواسر</button>
+ </div>
+ <div id="map"></div>
+ <p class="muted">صور الرادار السابقة المتاحة من RainViewer.</p>
 </div>
-</section>
+
+<div class="panel">
+ <b>🕒 توقعات الساعات القادمة</b>
+ <div id="hours">جارٍ تحميل التوقعات...</div>
+</div>
+
+<div class="panel">
+ <b>📅 توقعات 10 أيام</b>
+ <div id="days">جارٍ تحميل التوقعات...</div>
+</div>
+
+<div class="panel">
+ <b>🌩️ التنبيهات الجوية</b>
+ <p class="muted">لمتابعة التحذيرات والإنذارات الرسمية، افتح موقع المركز الوطني للأرصاد.</p>
+ <a href="https://ncm.gov.sa/" target="_blank">المركز الوطني للأرصاد ←</a>
+</div>
+
+<div class="panel">
+ <b>🇸🇦 مدن السعودية</b>
+ <div class="tabs" style="flex-wrap:wrap">
+  <button onclick="choose('الرياض',24.71,46.67)">الرياض</button>
+  <button onclick="choose('جدة',21.54,39.17)">جدة</button>
+  <button onclick="choose('مكة المكرمة',21.39,39.86)">مكة</button>
+  <button onclick="choose('المدينة المنورة',24.47,39.61)">المدينة</button>
+  <button onclick="choose('ينبع',24.09,38.06)">ينبع</button>
+  <button onclick="choose('وادي الدواسر',20,45.2)">وادي الدواسر</button>
+  <button onclick="choose('الدمام',26.42,50.09)">الدمام</button>
+  <button onclick="choose('الطائف',21.27,40.42)">الطائف</button>
+  <button onclick="choose('أبها',18.22,42.5)">أبها</button>
+  <button onclick="choose('تبوك',28.38,36.57)">تبوك</button>
+  <button onclick="choose('حائل',27.52,41.69)">حائل</button>
+  <button onclick="choose('جازان',16.89,42.55)">جازان</button>
+  <button onclick="choose('نجران',17.49,44.13)">نجران</button>
+  <button onclick="choose('بريدة',26.33,43.97)">بريدة</button>
+  <button onclick="choose('الأحساء',25.38,49.59)">الأحساء</button>
+  <button onclick="choose('عرعر',30.98,41.04)">عرعر</button>
+  <button onclick="choose('سكاكا',29.97,40.2)">سكاكا</button>
+  <button onclick="choose('الباحة',20,41.47)">الباحة</button>
+  <button onclick="choose('خميس مشيط',18.3,42.73)">خميس مشيط</button>
+  <button onclick="choose('الجبيل',27.01,49.66)">الجبيل</button>
+  <button onclick="choose('الخبر',26.28,50.21)">الخبر</button>
+  <button onclick="choose('الخرج',24.15,47.31)">الخرج</button>
+ </div>
+</div>
+
 </main>
 
 <footer>
-بيانات التوقعات: <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>
-<br>
-صور الرادار السابقة: <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a>
-<br>خريطة الشوارع: OpenStreetMap
+ رادار السعودية © 2026
+ <br>تطبيق مستقل غير تابع للمركز الوطني للأرصاد
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-let lat=20.0, lon=45.2, cityName="وادي الدواسر";
-let days=10, frames=[], frameIndex=0, radarLayer=null, playTimer=null;
+let current={name:"وادي الدواسر",lat:20,lng:45.2};
 
-const map=L.map('map').setView([lat,lon],6);
+const map=L.map('map').setView([20,45.2],5);
+
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
- maxZoom:19, attribution:'© OpenStreetMap'
+ attribution:'© OpenStreetMap'
 }).addTo(map);
 
-let marker=L.marker([lat,lon]).addTo(map).bindPopup(cityName);
+let marker=L.marker([20,45.2]).addTo(map);
+let radarLayer=null;
 
-function setPlace(name,a,b){
- cityName=name;lat=a;lon=b;
- map.setView([lat,lon],8);
- marker.setLatLng([lat,lon]).bindPopup(cityName).openPopup();
- document.getElementById('placeStatus').textContent='الموقع الحالي: '+cityName;
+function choose(name,lat,lng){
+ current={name,lat,lng};
+ document.getElementById('cityName').textContent=name;
+ document.getElementById('search').value=name;
+ marker.setLatLng([lat,lng]);
+ map.setView([lat,lng],8);
  loadWeather();
+}
+
+async function showRadar(btn){
+ try{
+  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');
+  const d=await r.json();
+  const frames=d.radar.past;
+  if(!frames || !frames.length)throw Error();
+  const frame=frames[frames.length-1];
+  if(radarLayer)map.removeLayer(radarLayer);
+  radarLayer=L.tileLayer(
+   d.host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',
+   {opacity:.7,maxZoom:7}
+  ).addTo(map);
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+ }catch(e){
+  alert('تعذر تحميل الرادار حالياً.');
+ }
 }
 
 async function searchCity(){
- const q=document.getElementById('city').value.trim();
- if(!q){alert('اكتب اسم المدينة أولاً');return}
- const status=document.getElementById('placeStatus');
- status.textContent='جارٍ البحث...';
- try{
-  const url='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=1&language=ar&format=json';
-  const r=await fetch(url);const d=await r.json();
-  if(!d.results||!d.results.length){status.textContent='لم يتم العثور على المدينة';return}
-  const p=d.results[0];
-  setPlace(p.name,p.latitude,p.longitude);
- }catch(e){status.textContent='تعذر البحث، تحقق من الإنترنت'}
-}
+ const q=document.getElementById('search').value.trim();
+ if(!q)return;
 
-function myLocation(){
- if(!navigator.geolocation){alert('المتصفح لا يدعم تحديد الموقع');return}
- navigator.geolocation.getCurrentPosition(pos=>{
-  setPlace('موقعي',pos.coords.latitude,pos.coords.longitude);
- },()=>alert('تعذر تحديد موقعك. اسمح للمتصفح بالوصول للموقع.'));
+ const known={
+ 'الرياض':[24.71,46.67],
+ 'جدة':[21.54,39.17],
+ 'مكة المكرمة':[21.39,39.86],
+ 'المدينة المنورة':[24.47,39.61],
+ 'ينبع':[24.09,38.06],
+ 'وادي الدواسر':[20,45.2],
+ 'الدمام':[26.42,50.09],
+ 'الطائف':[21.27,40.42],
+ 'أبها':[18.22,42.5],
+ 'تبوك':[28.38,36.57],
+ 'حائل':[27.52,41.69],
+ 'جازان':[16.89,42.55],
+ 'نجران':[17.49,44.13],
+ 'بريدة':[26.33,43.97],
+ 'الأحساء':[25.38,49.59],
+ 'عرعر':[30.98,41.04],
+ 'سكاكا':[29.97,40.2],
+ 'الباحة':[20,41.47],
+ 'خميس مشيط':[18.3,42.73],
+ 'الجبيل':[27.01,49.66],
+ 'الخبر':[26.28,50.21],
+ 'الخرج':[24.15,47.31],
+ 'القريات':[31.33,37.34],
+ 'القنفذة':[19.13,41.08]
+ };
+
+ if(known[q]){
+  choose(q,...known[q]);
+  return;
+ }
+
+ try{
+  const url='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=10&language=ar&format=json';
+  const r=await fetch(url);
+  const d=await r.json();
+  const p=(d.results||[]).find(x=>x.country_code==='SA');
+  if(!p){alert('لم يتم العثور على المدينة.');return;}
+  choose(p.name,p.latitude,p.longitude);
+ }catch(e){
+  alert('تعذر البحث عن المدينة.');
+ }
 }
 
 function weatherText(code){
- if(code===0)return 'صحو ☀️';
- if(code===1||code===2)return 'غائم جزئياً 🌤️';
- if(code===3)return 'غائم ☁️';
- if(code===45||code===48)return 'ضباب 🌫️';
- if(code>=51&&code<=57)return 'رذاذ 🌦️';
- if(code>=61&&code<=67)return 'مطر 🌧️';
- if(code>=71&&code<=77)return 'ثلوج ❄️';
- if(code>=80&&code<=82)return 'زخات مطر 🌧️';
- if(code>=95)return 'عواصف رعدية ⛈️';
- return 'غير معروف';
+ if(code===0)return 'سماء صافية';
+ if(code<=2)return 'غائم جزئياً';
+ if(code===3)return 'غائم';
+ if(code<=48)return 'ضباب';
+ if(code<=67)return 'أمطار';
+ if(code<=77)return 'ثلوج';
+ if(code<=82)return 'زخات مطر';
+ if(code>=95)return 'عواصف رعدية';
+ return 'حالة جوية متغيرة';
+}
+
+function emoji(code){
+ if(code===0)return '☀️';
+ if(code<=2)return '🌤️';
+ if(code===3)return '☁️';
+ if(code<=48)return '🌫️';
+ if(code<=67)return '🌧️';
+ if(code<=82)return '🌦️';
+ if(code>=95)return '⛈️';
+ return '🌥️';
 }
 
 async function loadWeather(){
- const status=document.getElementById('weatherStatus');
- status.textContent='جارٍ تحميل بيانات الطقس...';
+ const {lat,lng}=current;
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=10&timezone=Asia%2FRiyadh`;
+
  try{
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&forecast_days=${days}&timezone=auto`;
-  const r=await fetch(url);if(!r.ok)throw new Error('API');
-  const d=await r.json();const c=d.current;
+  const r=await fetch(url);
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  const c=d.current;
+
   document.getElementById('temp').textContent=Math.round(c.temperature_2m)+'°';
   document.getElementById('condition').textContent=weatherText(c.weather_code);
-  document.getElementById('wind').textContent=c.wind_speed_10m+' كم/س';
+  document.getElementById('weatherIcon').textContent=emoji(c.weather_code);
+  document.getElementById('feels').textContent='المحسوسة: '+Math.round(c.apparent_temperature)+'°';
   document.getElementById('humidity').textContent=c.relative_humidity_2m+'%';
+  document.getElementById('wind').textContent=c.wind_speed_10m+' كم/س';
   document.getElementById('cloud').textContent=c.cloud_cover+'%';
-  document.getElementById('rain').textContent=c.precipitation+' ملم';
-  document.getElementById('weatherStatus').textContent='آخر تحديث: '+c.time.replace('T',' ')+' — '+cityName;
+  document.getElementById('pressure').textContent=c.pressure_msl+' hPa';
+  document.getElementById('updated').textContent='آخر قراءة: '+c.time.replace('T',' ');
 
-  const daily=d.daily;
-  document.getElementById('forecast').innerHTML=daily.time.map((date,i)=>`
-   <tr>
-    <td>${date}</td>
-    <td>${weatherText(daily.weather_code[i])}</td>
-    <td>${Math.round(daily.temperature_2m_max[i])}°</td>
-    <td>${Math.round(daily.temperature_2m_min[i])}°</td>
-    <td>${daily.precipitation_probability_max[i]??'--'}%</td>
-    <td>${Math.round(daily.wind_speed_10m_max[i])} كم/س</td>
-   </tr>`).join('');
+  const index=d.hourly.time.findIndex(t=>t>=c.time);
+  const rain=d.hourly.precipitation_probability[index]??0;
+  document.getElementById('rain').textContent=rain+'%';
+  document.getElementById('uv').textContent=d.daily.uv_index_max[0];
+
+  let hours='';
+  for(let i=Math.max(0,index);i<Math.min(index+12,d.hourly.time.length);i++){
+   hours+=`<div class="forecast">
+   <span>${d.hourly.time[i].slice(11,16)}</span>
+   <span>${emoji(d.hourly.weather_code[i])}</span>
+   <b>${Math.round(d.hourly.temperature_2m[i])}°</b>
+   <span>🌧️ ${d.hourly.precipitation_probability[i]??0}%</span>
+   </div>`;
+  }
+  document.getElementById('hours').innerHTML=hours;
+
+  let days='';
+  for(let i=0;i<d.daily.time.length;i++){
+   const date=new Date(d.daily.time[i]+'T12:00:00');
+   const name=date.toLocaleDateString('ar-SA',{weekday:'long'});
+   days+=`<div class="forecast">
+   <span>${i===0?'اليوم':name}</span>
+   <span>${emoji(d.daily.weather_code[i])}</span>
+   <span>${Math.round(d.daily.temperature_2m_min[i])}°</span>
+   <b>${Math.round(d.daily.temperature_2m_max[i])}°</b>
+   <span>🌧️ ${d.daily.precipitation_probability_max[i]??0}%</span>
+   </div>`;
+  }
+  document.getElementById('days').innerHTML=days;
+
  }catch(e){
-  status.textContent='تعذر تحميل الطقس. حاول مرة أخرى.';
+  document.getElementById('condition').textContent='تعذر تحميل الطقس';
+  document.getElementById('hours').textContent='حاول مرة أخرى لاحقاً';
  }
 }
 
-function setDays(n){
- days=n;
- document.getElementById('days10').classList.toggle('active',n===10);
- document.getElementById('days14').classList.toggle('active',n===14);
- loadWeather();
-}
-
-async function loadRadar(){
- const status=document.getElementById('radarStatus');
- try{
-  const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');
-  if(!r.ok)throw new Error('Radar');
-  const data=await r.json();
-  frames=(data.radar&&data.radar.past)||[];
-  if(!frames.length){status.textContent='لا توجد صور رادار متاحة حالياً';return}
-  document.getElementById('frameSlider').max=frames.length-1;
-  frameIndex=frames.length-1;
-  showFrame(frameIndex);
-  status.textContent='صور رادار سابقة — آخر ساعتين تقريباً، حسب التوفر';
- }catch(e){
-  status.textContent='تعذر تحميل الرادار حالياً. يمكنك استخدام توقعات الطقس أعلاه.';
+function locateMe(){
+ if(!navigator.geolocation){
+  alert('المتصفح لا يدعم تحديد الموقع');
+  return;
  }
-}
-
-function showFrame(i){
- if(!frames.length)return;
- frameIndex=Math.max(0,Math.min(frames.length-1,Number(i)));
- document.getElementById('frameSlider').value=frameIndex;
- const f=frames[frameIndex];
- const url='https://tilecache.rainviewer.com'+f.path+'/256/{z}/{x}/{y}/2/1_1.png';
- if(radarLayer)map.removeLayer(radarLayer);
- radarLayer=L.tileLayer(url,{opacity:0.65,maxZoom:7,attribution:'RainViewer'}).addTo(map);
- const date=new Date(f.time*1000);
- document.getElementById('radarStatus').textContent='وقت صورة الرادار: '+date.toLocaleString('ar-SA');
-}
-function selectFrame(v){stopPlay();showFrame(v)}
-function previousFrame(){stopPlay();showFrame(frameIndex-1)}
-function nextFrame(){stopPlay();showFrame(frameIndex+1)}
-function togglePlay(){
- if(playTimer){stopPlay();return}
- if(!frames.length)return;
- document.getElementById('playBtn').textContent='⏸ إيقاف';
- playTimer=setInterval(()=>{
-  let next=frameIndex+1;
-  if(next>=frames.length)next=0;
-  showFrame(next);
- },700);
-}
-function stopPlay(){
- if(playTimer){clearInterval(playTimer);playTimer=null}
- document.getElementById('playBtn').textContent='▶ تشغيل';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  choose('موقعي الحالي',pos.coords.latitude,pos.coords.longitude);
+ },()=>{
+  alert('اسمح للموقع باستخدام موقعك من إعدادات المتصفح.');
+ });
 }
 
 loadWeather();
-loadRadar();
+showRadar(null);
 </script>
 </body>
 </html>
